@@ -1,6 +1,7 @@
 ﻿
 using System;
 using System.Collections.Generic;
+using System.Diagnostics;
 using Backend;
 
 namespace DeliveryRoutes
@@ -16,27 +17,19 @@ namespace DeliveryRoutes
 
             try
             {
-                TestShortestPaths(
-                    "city.txt",
-                    "packages.txt",
-                    "D",
-                    "AQ",
-                    "BS"
-                );
-
-                Console.WriteLine();
-
-                TestShortestPaths(
+                TestRoute(
                     "city_mini.txt",
                     "packages_mini.txt",
-                    "A",
-                    "A",
-                    "D"
+                    "A"
                 );
 
                 Console.WriteLine();
 
-                TestUnreachableVertex();
+                TestRoute(
+                    "city.txt",
+                    "packages.txt",
+                    "D"
+                );
             }
             catch (Exception exception)
             {
@@ -49,17 +42,16 @@ namespace DeliveryRoutes
         }
 
         /// <summary>
-        /// Tests shortest paths using city and package files.
+        /// Tests the route planner using the provided files.
         /// </summary>
-        static void TestShortestPaths(
+        static void TestRoute(
             string cityPath,
             string packagePath,
-            string start,
-            string from,
-            string to)
+            string start)
         {
             Console.WriteLine($"City file: {cityPath}");
             Console.WriteLine($"Package file: {packagePath}");
+            Console.WriteLine($"Starting location: {start}");
 
             Graph<string> city = CityFile.Load(
                 cityPath,
@@ -73,100 +65,76 @@ namespace DeliveryRoutes
                 city
             );
 
-            ShortestPaths shortestPaths =
-                new ShortestPaths(city);
-
-            // Validate all required locations.
-            shortestPaths.ValidateReachability(
-                start,
-                packages
+            RoutePlanner planner = new RoutePlanner(
+                city,
+                packages,
+                start
             );
 
             Console.WriteLine();
-            Console.WriteLine("Files loaded successfully.");
-            Console.WriteLine("Reachability validation passed.");
+            Console.WriteLine("Calculating route...");
+
+            Stopwatch stopwatch = Stopwatch.StartNew();
+
+            List<Stop> route = planner.Plan();
+
+            stopwatch.Stop();
+
+            double totalDistance =
+                planner.TotalDistance(route);
+
+            double improvement =
+                planner.GreedyDistance > 0
+                    ? (planner.GreedyDistance - totalDistance)
+                        / planner.GreedyDistance * 100
+                    : 0;
+
+            Console.WriteLine();
+            Console.WriteLine("ROUTE RESULTS");
             Console.WriteLine();
 
             Console.WriteLine($"Locations: {city.VertexCount}");
-            Console.WriteLine($"Streets: {streetCount}");
-            Console.WriteLine($"Directed edges: {city.EdgeCount}");
             Console.WriteLine($"Packages: {packages.Count}");
-            Console.WriteLine($"Starting location: {start}");
+            Console.WriteLine($"Tasks: {route.Count}");
 
             Console.WriteLine(
-                $"Cached sources: {shortestPaths.CachedSources}"
+                $"Valid route: {planner.IsValid(route)}"
+            );
+
+            Console.WriteLine(
+                $"Greedy distance: " +
+                $"{planner.GreedyDistance / 1000:F2} km"
+            );
+
+            Console.WriteLine(
+                $"Optimized distance: " +
+                $"{totalDistance / 1000:F2} km"
+            );
+
+            Console.WriteLine(
+                $"Improvement: {improvement:F2}%"
+            );
+
+            Console.WriteLine(
+                $"Execution time: " +
+                $"{stopwatch.ElapsedMilliseconds} ms"
             );
 
             Console.WriteLine();
-            Console.WriteLine("SHORTEST PATH TESTS");
+            Console.WriteLine("ROUTE ACTIONS");
             Console.WriteLine();
 
-            PrintPath(shortestPaths, from, to);
+            int order = 1;
 
-            PrintPath(shortestPaths, to, from);
-
-            PrintPath(shortestPaths, start, start);
-
-            Console.WriteLine("----------------------------------------");
-        }
-
-        /// <summary>
-        /// Prints the shortest distance and complete path.
-        /// </summary>
-        static void PrintPath(
-            ShortestPaths shortestPaths,
-            string from,
-            string to)
-        {
-            Console.WriteLine($"From {from} to {to}:");
-
-            if (!shortestPaths.IsReachable(from, to))
+            foreach (Stop stop in route)
             {
-                Console.WriteLine("Destination is unreachable.");
-                Console.WriteLine();
-                return;
+                Console.WriteLine(
+                    $"{order}. {stop.Location}: " +
+                    $"{stop.Kind} package #{stop.PackageId}"
+                );
+
+                order++;
             }
-
-            double distance = shortestPaths.Distance(
-                from,
-                to
-            );
-
-            List<string> path = shortestPaths.PathBetween(
-                from,
-                to
-            );
-
-            Console.WriteLine(
-                $"Distance: {distance:F0} meters"
-            );
-
-            Console.WriteLine(
-                $"Path: {string.Join(" -> ", path)}"
-            );
-
-            Console.WriteLine();
-        }
-
-        /// <summary>
-        /// Tests an unreachable destination in a directed graph.
-        /// </summary>
-        static void TestUnreachableVertex()
-        {
-            Console.WriteLine("UNREACHABLE VERTEX TEST");
-            Console.WriteLine();
-
-            Graph<string> graph =
-                new Graph<string>(directed: true);
-
-            graph.AddEdge("A", "B", 100);
-
-            ShortestPaths shortestPaths =
-                new ShortestPaths(graph);
-
-            PrintPath(shortestPaths, "A", "B");
-
-            PrintPath(shortestPaths, "B", "A");
 
             Console.WriteLine("----------------------------------------");
         }
