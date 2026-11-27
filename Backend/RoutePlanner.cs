@@ -19,7 +19,7 @@ namespace Backend
             distanceCache = new();
 
         private const double Epsilon = 0.000001;
-        private const int RestartCount = 20;
+        private const int RestartCount = 100;
         private const int RandomSeed = 42;
 
         public double GreedyDistance { get; private set; }
