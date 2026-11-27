@@ -3,11 +3,11 @@
 
 ## 1. Descripción del proyecto
 
-Delivery Routes System es una aplicación de consola desarrollada
+Esto es una app que por medio de la actividad final de la unidad que esta hecha
 en C# y .NET que permite calcular y optimizar rutas de recogida
 y entrega de paquetes dentro de una ciudad.
 
-El proyecto fue desarrollado como solución al taller académico
+El proyecto en si fue desarrollado como solución al taller académico
 de Archivos Planos y Grafos.
 
 La aplicación representa la ciudad mediante un grafo dirigido
@@ -15,7 +15,7 @@ y ponderado, utilizando las ubicaciones como vértices y las
 calles como aristas. El peso de cada arista corresponde a la
 distancia en metros entre dos ubicaciones.
 
-El sistema busca reducir la distancia total del recorrido,
+Este sistema busca reducir la distancia total del recorrido,
 garantizando que todos los paquetes sean recogidos antes de
 ser entregados y respetando el sentido de circulación de
 cada calle.
