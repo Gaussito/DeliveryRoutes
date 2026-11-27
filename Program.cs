@@ -16,15 +16,27 @@ namespace DeliveryRoutes
 
             try
             {
-                TestFiles("city.txt", "packages.txt", "D");
+                TestShortestPaths(
+                    "city.txt",
+                    "packages.txt",
+                    "D",
+                    "AQ",
+                    "BS"
+                );
 
                 Console.WriteLine();
 
-                TestFiles(
+                TestShortestPaths(
                     "city_mini.txt",
                     "packages_mini.txt",
-                    "A"
+                    "A",
+                    "A",
+                    "D"
                 );
+
+                Console.WriteLine();
+
+                TestUnreachableVertex();
             }
             catch (Exception exception)
             {
@@ -37,12 +49,14 @@ namespace DeliveryRoutes
         }
 
         /// <summary>
-        /// Tests the city and package file loaders.
+        /// Tests shortest paths using city and package files.
         /// </summary>
-        static void TestFiles(
+        static void TestShortestPaths(
             string cityPath,
             string packagePath,
-            string start)
+            string start,
+            string from,
+            string to)
         {
             Console.WriteLine($"City file: {cityPath}");
             Console.WriteLine($"Package file: {packagePath}");
@@ -59,71 +73,102 @@ namespace DeliveryRoutes
                 city
             );
 
-            // Validate the starting location.
-            if (!city.ContainsVertex(start))
-            {
-                throw new ArgumentException(
-                    $"Invalid starting location: '{start}'."
-                );
-            }
+            ShortestPaths shortestPaths =
+                new ShortestPaths(city);
+
+            // Validate all required locations.
+            shortestPaths.ValidateReachability(
+                start,
+                packages
+            );
 
             Console.WriteLine();
             Console.WriteLine("Files loaded successfully.");
+            Console.WriteLine("Reachability validation passed.");
             Console.WriteLine();
 
             Console.WriteLine($"Locations: {city.VertexCount}");
             Console.WriteLine($"Streets: {streetCount}");
-            Console.WriteLine($"One-way streets: {oneWayCount}");
-            Console.WriteLine($"Two-way streets: {twoWayCount}");
             Console.WriteLine($"Directed edges: {city.EdgeCount}");
             Console.WriteLine($"Packages: {packages.Count}");
-            Console.WriteLine($"Tasks: {packages.Count * 2}");
             Console.WriteLine($"Starting location: {start}");
 
-            Console.WriteLine();
-            Console.WriteLine("PACKAGE LIST");
-            Console.WriteLine();
-
-            foreach (Package package in packages)
-            {
-                Console.WriteLine(
-                    $"Package #{package.Id}: " +
-                    $"Pickup = {package.Pickup}, " +
-                    $"Delivery = {package.Delivery}"
-                );
-            }
+            Console.WriteLine(
+                $"Cached sources: {shortestPaths.CachedSources}"
+            );
 
             Console.WriteLine();
-            Console.WriteLine("TASKS AT STARTING LOCATION");
+            Console.WriteLine("SHORTEST PATH TESTS");
+            Console.WriteLine();
 
-            bool hasTasks = false;
+            PrintPath(shortestPaths, from, to);
 
-            foreach (Package package in packages)
+            PrintPath(shortestPaths, to, from);
+
+            PrintPath(shortestPaths, start, start);
+
+            Console.WriteLine("----------------------------------------");
+        }
+
+        /// <summary>
+        /// Prints the shortest distance and complete path.
+        /// </summary>
+        static void PrintPath(
+            ShortestPaths shortestPaths,
+            string from,
+            string to)
+        {
+            Console.WriteLine($"From {from} to {to}:");
+
+            if (!shortestPaths.IsReachable(from, to))
             {
-                if (package.Pickup == start)
-                {
-                    Stop stop = new Stop(
-                        start,
-                        StopKind.Pickup,
-                        package.Id
-                    );
-
-                    Console.WriteLine(
-                        $"{stop.Location}: {stop.Kind} " +
-                        $"package #{stop.PackageId}"
-                    );
-
-                    hasTasks = true;
-                }
+                Console.WriteLine("Destination is unreachable.");
+                Console.WriteLine();
+                return;
             }
 
-            if (!hasTasks)
-            {
-                Console.WriteLine("No initial pickup tasks.");
-            }
+            double distance = shortestPaths.Distance(
+                from,
+                to
+            );
+
+            List<string> path = shortestPaths.PathBetween(
+                from,
+                to
+            );
+
+            Console.WriteLine(
+                $"Distance: {distance:F0} meters"
+            );
+
+            Console.WriteLine(
+                $"Path: {string.Join(" -> ", path)}"
+            );
+
+            Console.WriteLine();
+        }
+
+        /// <summary>
+        /// Tests an unreachable destination in a directed graph.
+        /// </summary>
+        static void TestUnreachableVertex()
+        {
+            Console.WriteLine("UNREACHABLE VERTEX TEST");
+            Console.WriteLine();
+
+            Graph<string> graph =
+                new Graph<string>(directed: true);
+
+            graph.AddEdge("A", "B", 100);
+
+            ShortestPaths shortestPaths =
+                new ShortestPaths(graph);
+
+            PrintPath(shortestPaths, "A", "B");
+
+            PrintPath(shortestPaths, "B", "A");
 
             Console.WriteLine("----------------------------------------");
         }
     }
 }
-
