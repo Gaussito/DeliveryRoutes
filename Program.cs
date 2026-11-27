@@ -13,47 +13,62 @@ namespace DeliveryRoutes
             Console.WriteLine("========================================");
             Console.WriteLine();
 
-            // Create a directed weighted graph.
-            Graph<string> city = new Graph<string>(directed: true);
+            try
+            {
+                TestCityFile("city.txt");
 
-            // Add two-way streets.
-            city.AddEdge("A", "AL", 140);
-            city.AddEdge("AL", "A", 140);
+                Console.WriteLine();
 
-            city.AddEdge("A", "AO", 370);
-            city.AddEdge("AO", "A", 370);
+                TestCityFile("city_mini.txt");
+            }
+            catch (Exception exception)
+            {
+                Console.WriteLine(
+                    $"Error: {exception.Message}"
+                );
 
-            // Add a one-way street.
-            city.AddEdge("BC", "A", 260);
+                Environment.ExitCode = 1;
+            }
+        }
 
-            Console.WriteLine("GRAPH TEST");
+        /// <summary>
+        /// Tests the city file loader.
+        /// </summary>
+        static void TestCityFile(string path)
+        {
+            Console.WriteLine($"Loading file: {path}");
+
+            Graph<string> city = CityFile.Load(
+                path,
+                out int streetCount,
+                out int oneWayCount,
+                out int twoWayCount
+            );
+
+            Console.WriteLine("City loaded successfully.");
             Console.WriteLine();
 
-            Console.WriteLine($"Vertices: {city.VertexCount}");
-            Console.WriteLine($"Edges: {city.EdgeCount}");
-
-            Console.WriteLine();
-            Console.WriteLine("Adjacency list:");
-            city.PrintGraph();
-
-            Console.WriteLine();
-            Console.WriteLine("Validation tests:");
-
             Console.WriteLine(
-                $"Vertex A exists: {city.ContainsVertex("A")}"
+                $"Locations: {city.VertexCount}"
             );
 
             Console.WriteLine(
-                $"Vertex ZZ exists: {city.ContainsVertex("ZZ")}"
+                $"Streets: {streetCount}"
             );
 
             Console.WriteLine(
-                $"Edge BC -> A exists: {city.ContainsEdge("BC", "A")}"
+                $"One-way streets: {oneWayCount}"
             );
 
             Console.WriteLine(
-                $"Edge A -> BC exists: {city.ContainsEdge("A", "BC")}"
+                $"Two-way streets: {twoWayCount}"
             );
+
+            Console.WriteLine(
+                $"Directed edges: {city.EdgeCount}"
+            );
+
+            Console.WriteLine("----------------------------------------");
         }
     }
 }
