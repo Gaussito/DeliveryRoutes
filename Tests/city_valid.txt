@@ -1,0 +1,9 @@
+# Valid city with comments and spaces
+
+A, B, 300, twoway
+B, C, 100, TWOWAY
+C, D, 200, oneway
+B, E, 250, TwoWay
+E, F, 150, TwoWay
+D, F, 400, TwoWay
+F, G, 120, TwoWay

@@ -1,0 +1,4 @@
+A,Pickup,1
+C,Delivery,1
+B,Pickup,2
+A,Delivery,2

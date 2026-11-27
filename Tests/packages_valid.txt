@@ -1,0 +1,8 @@
+# Tasks in a different order
+
+G, delivery, 1
+D, DELIVERY, 2
+A, Delivery, 3
+C, pickup, 1
+E, PICKUP, 2
+G, Pickup, 3
