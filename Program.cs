@@ -2,141 +2,290 @@
 using System;
 using System.Collections.Generic;
 using System.Diagnostics;
+using System.Globalization;
+using System.Text;
 using Backend;
 
 namespace DeliveryRoutes
 {
     internal class Program
     {
-        static void Main(string[] args)
+        static int Main(string[] args)
         {
-            Console.WriteLine("========================================");
-            Console.WriteLine("        DELIVERY ROUTES SYSTEM");
-            Console.WriteLine("========================================");
+            Console.OutputEncoding = Encoding.UTF8;
+
+            Console.WriteLine(
+                "========================================"
+            );
+
+            Console.WriteLine(
+                "        DELIVERY ROUTES SYSTEM"
+            );
+
+            Console.WriteLine(
+                "========================================"
+            );
+
             Console.WriteLine();
 
             try
             {
-                TestRoute(
-                    "city_mini.txt",
-                    "packages_mini.txt",
-                    "A"
+                string cityPath;
+                string packagePath;
+                string start;
+
+                // Read input from command-line arguments.
+                if (args.Length == 3)
+                {
+                    cityPath = args[0].Trim();
+                    packagePath = args[1].Trim();
+                    start = args[2].Trim();
+                }
+                // Request input interactively.
+                else if (args.Length == 0)
+                {
+                    cityPath = ReadRequiredInput(
+                        "Ruta del archivo de la ciudad: "
+                    );
+
+                    packagePath = ReadRequiredInput(
+                        "Ruta del archivo de paquetes: "
+                    );
+
+                    start = ReadRequiredInput(
+                        "Posición inicial: "
+                    );
+                }
+                else
+                {
+                    PrintUsage();
+
+                    return 1;
+                }
+
+                Console.WriteLine();
+
+                // Load and validate the city graph.
+                Graph<string> city = CityFile.Load(
+                    cityPath,
+                    out int streetCount,
+                    out int oneWayCount,
+                    out int twoWayCount
+                );
+
+                // Load and validate package tasks.
+                List<Package> packages = PackageFile.Load(
+                    packagePath,
+                    city
+                );
+
+                // Validate the starting location.
+                if (!city.ContainsVertex(start))
+                {
+                    throw new ArgumentException(
+                        $"Invalid starting location: '{start}'."
+                    );
+                }
+
+                // Initialize the route planner.
+                RoutePlanner planner = new RoutePlanner(
+                    city,
+                    packages,
+                    start
+                );
+
+                Console.WriteLine("Calculando ruta...");
+                Console.WriteLine();
+
+                Stopwatch stopwatch = Stopwatch.StartNew();
+
+                // Generate the optimized route.
+                List<Stop> route = planner.Plan();
+
+                stopwatch.Stop();
+
+                // Validate the final route.
+                if (!planner.IsValid(route))
+                {
+                    throw new InvalidOperationException(
+                        "The generated route is invalid."
+                    );
+                }
+
+                // Print the complete route.
+                RoutePrinter.Print(
+                    city,
+                    planner,
+                    route,
+                    start,
+                    packages.Count,
+                    streetCount,
+                    oneWayCount
                 );
 
                 Console.WriteLine();
 
-                TestRoute(
-                    "city.txt",
-                    "packages.txt",
-                    "D"
+                // Print optimization statistics.
+                PrintStatistics(
+                    planner,
+                    route,
+                    stopwatch.ElapsedMilliseconds
                 );
+
+                return 0;
             }
             catch (Exception exception)
             {
-                Console.WriteLine(
+                Console.Error.WriteLine(
                     $"Error: {exception.Message}"
                 );
 
-                Environment.ExitCode = 1;
+                return 1;
             }
         }
 
         /// <summary>
-        /// Tests the route planner using the provided files.
+        /// Reads a required value from the console.
         /// </summary>
-        static void TestRoute(
-            string cityPath,
-            string packagePath,
-            string start)
+        private static string ReadRequiredInput(
+            string message)
         {
-            Console.WriteLine($"City file: {cityPath}");
-            Console.WriteLine($"Package file: {packagePath}");
-            Console.WriteLine($"Starting location: {start}");
+            while (true)
+            {
+                Console.Write(message);
 
-            Graph<string> city = CityFile.Load(
-                cityPath,
-                out int streetCount,
-                out int oneWayCount,
-                out int twoWayCount
-            );
+                string? input = Console.ReadLine();
 
-            List<Package> packages = PackageFile.Load(
-                packagePath,
-                city
-            );
+                if (input == null)
+                {
+                    throw new InvalidOperationException(
+                        "Input was interrupted."
+                    );
+                }
 
-            RoutePlanner planner = new RoutePlanner(
-                city,
-                packages,
-                start
+                if (!string.IsNullOrWhiteSpace(input))
+                {
+                    return input.Trim();
+                }
+
+                Console.WriteLine(
+                    "El valor no puede estar vacío."
+                );
+            }
+        }
+
+        /// <summary>
+        /// Prints the correct command-line usage.
+        /// </summary>
+        private static void PrintUsage()
+        {
+            Console.WriteLine(
+                "Cantidad de argumentos incorrecta."
             );
 
             Console.WriteLine();
-            Console.WriteLine("Calculating route...");
 
-            Stopwatch stopwatch = Stopwatch.StartNew();
+            Console.WriteLine("Uso:");
 
-            List<Stop> route = planner.Plan();
+            Console.WriteLine(
+                "dotnet run -- city.txt packages.txt D"
+            );
 
-            stopwatch.Stop();
+            Console.WriteLine();
 
-            double totalDistance =
+            Console.WriteLine("Ejemplo pequeño:");
+
+            Console.WriteLine(
+                "dotnet run -- city_mini.txt packages_mini.txt A"
+            );
+
+            Console.WriteLine();
+
+            Console.WriteLine("Modo interactivo:");
+
+            Console.WriteLine("dotnet run");
+        }
+
+        /// <summary>
+        /// Prints the route optimization statistics.
+        /// </summary>
+        private static void PrintStatistics(
+            RoutePlanner planner,
+            List<Stop> route,
+            long elapsedMilliseconds)
+        {
+            double greedyDistance = planner.GreedyDistance;
+
+            double optimizedDistance =
                 planner.TotalDistance(route);
 
-            double improvement =
-                planner.GreedyDistance > 0
-                    ? (planner.GreedyDistance - totalDistance)
-                        / planner.GreedyDistance * 100
-                    : 0;
+            double improvement = greedyDistance > 0
+                ? (greedyDistance - optimizedDistance)
+                    / greedyDistance * 100
+                : 0;
 
-            Console.WriteLine();
-            Console.WriteLine("ROUTE RESULTS");
-            Console.WriteLine();
-
-            Console.WriteLine($"Locations: {city.VertexCount}");
-            Console.WriteLine($"Packages: {packages.Count}");
-            Console.WriteLine($"Tasks: {route.Count}");
+            double savedDistance =
+                greedyDistance - optimizedDistance;
 
             Console.WriteLine(
-                $"Valid route: {planner.IsValid(route)}"
+                "========================================"
             );
 
             Console.WriteLine(
-                $"Greedy distance: " +
-                $"{planner.GreedyDistance / 1000:F2} km"
+                "       ESTADÍSTICAS DE OPTIMIZACIÓN"
             );
 
             Console.WriteLine(
-                $"Optimized distance: " +
-                $"{totalDistance / 1000:F2} km"
+                "========================================"
             );
 
             Console.WriteLine(
-                $"Improvement: {improvement:F2}%"
+                $"Ruta válida: " +
+                $"{(planner.IsValid(route) ? "Sí" : "No")}"
             );
 
             Console.WriteLine(
-                $"Execution time: " +
-                $"{stopwatch.ElapsedMilliseconds} ms"
+                $"Acciones realizadas: {route.Count}"
             );
 
-            Console.WriteLine();
-            Console.WriteLine("ROUTE ACTIONS");
-            Console.WriteLine();
+            Console.WriteLine(
+                $"Distancia voraz: " +
+                $"{FormatNumber(greedyDistance / 1000)} km"
+            );
 
-            int order = 1;
+            Console.WriteLine(
+                $"Distancia optimizada: " +
+                $"{FormatNumber(optimizedDistance / 1000)} km"
+            );
 
-            foreach (Stop stop in route)
-            {
-                Console.WriteLine(
-                    $"{order}. {stop.Location}: " +
-                    $"{stop.Kind} package #{stop.PackageId}"
-                );
+            Console.WriteLine(
+                $"Distancia ahorrada: " +
+                $"{FormatNumber(savedDistance / 1000)} km"
+            );
 
-                order++;
-            }
+            Console.WriteLine(
+                $"Mejora: {FormatNumber(improvement)}%"
+            );
 
-            Console.WriteLine("----------------------------------------");
+            Console.WriteLine(
+                $"Tiempo de optimización: " +
+                $"{elapsedMilliseconds} ms"
+            );
+
+            Console.WriteLine(
+                "========================================"
+            );
+        }
+
+        /// <summary>
+        /// Formats a number using two decimal places.
+        /// </summary>
+        private static string FormatNumber(double value)
+        {
+            return value.ToString(
+                "F2",
+                CultureInfo.InvariantCulture
+            );
         }
     }
 }
