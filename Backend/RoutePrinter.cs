@@ -130,7 +130,25 @@ namespace Backend
                     "Printed distance does not match route distance."
                 );
             }
+// Display the distance verification.
+Console.WriteLine("Verificación de distancias:");
 
+Console.WriteLine(
+    $"Suma de los tramos: {totalDistance:F0} m"
+);
+
+Console.WriteLine(
+    $"Distancia del planificador: {expectedDistance:F0} m"
+);
+
+Console.WriteLine(
+    $"Diferencia: " +
+    $"{Math.Abs(totalDistance - expectedDistance):F0} m"
+);
+
+Console.WriteLine("Verificación correcta.");
+
+Console.WriteLine();
             Console.WriteLine(
                 "Todos los paquetes fueron recogidos y entregados."
             );

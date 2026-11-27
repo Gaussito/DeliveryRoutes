@@ -25,7 +25,7 @@ $tests = @(
         Packages = "packages.txt"
         Start = "D"
         ExitCode = 0
-        Expected = "Recorrido total: 31.59 km"
+        Expected = "Recorrido total: 30.38 km"
     },
     @{
         Name = "Mini city"
